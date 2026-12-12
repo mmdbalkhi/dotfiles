@@ -3,7 +3,7 @@
 #+EMAIL: komeilparseh@disroot.org
 #+STARTUP: show3levels
 #+OPTIONS: auto-id:t broken-links:t tags:nil toc:t
-#+PROPERTY: header-args:emacs-lisp :tangle init.el :comments link :mkdirp yes
+#+PROPERTY: header-args:emacs-lisp :tangle init.el :comments org :mkdirp yes
 
 * Overview
 :PROPERTIES:
@@ -13,6 +13,10 @@
 A literate, distribution-independent configuration for Emacs 31+.
 It behaves identically under plain =emacs= and under =emacs --daemon= +
 =emacsclient -c=.
+
+#+CAPTION: A glimpse of the Emacs setup with the Goy Dark Palette.
+#+ATTR_HTML: :alt Emacs Screenshot :width 100%
+[[file:../screenshots/emacs.png]]
 
 ** Tangled files
 :PROPERTIES:
@@ -2084,31 +2088,36 @@ configure it.
 :END:
 
 #+BEGIN_SRC emacs-lisp
-(use-package org
-:ensure nil :straight (:type built-in)
-:defer t
-:commands (org-mode org-agenda org-capture org-store-link org-version)
-:mode ("\\.org\\'" . org-mode)
-:hook (org-mode . variable-pitch-mode)
-:custom
-(org-startup-indented t)
-(org-startup-with-inline-images t)
-(org-hide-emphasis-markers t)
-(org-pretty-entities t)
-(org-list-allow-alphabetical t)
-(org-html-validation-link nil)
-(org-html-link-org-files-as-html t)
-(org-fontify-quote-and-verse-blocks t)
-(org-fontify-whole-heading-line t)
-(org-src-fontify-natively t)
-(org-src-tab-acts-natively t)
-(org-auto-align-tags nil)
-(org-startup-with-latex-preview nil)
-(org-preview-latex-default-process 'dvisvgm)   ; crisp SVG previews
-(org-format-latex-options
-'(:foreground default :background default :scale 1.5
-    :html-foreground "Black" :html-background "Transparent"
-    :html-scale 1.5 :matchers ("begin" "$1" "$" "$$" "\\(" "\\["))))
+  (use-package org
+  :ensure nil :straight (:type built-in)
+  :defer t
+  :commands (org-mode org-agenda org-capture org-store-link org-version)
+  :mode ("\\.org\\'" . org-mode)
+  :hook (org-mode . variable-pitch-mode)
+  :custom
+  (org-startup-indented t)
+  (org-startup-with-inline-images t)
+  (org-hide-emphasis-markers t)
+  (org-pretty-entities t)
+  (org-list-allow-alphabetical t)
+  (org-html-validation-link nil)
+  (org-html-link-org-files-as-html t)
+  (org-fontify-quote-and-verse-blocks t)
+  (org-fontify-whole-heading-line t)
+  (org-src-fontify-natively t)
+  (org-src-tab-acts-natively t)
+  (org-auto-align-tags nil)
+  (org-startup-with-latex-preview nil)
+  (org-preview-latex-default-process 'dvisvgm)   ; crisp SVG previews
+  (org-use-sub-superscripts '{})
+  (org-insert-heading-respect-content t)
+  (org-M-RET-may-split-line nil)
+  (org-refile-use-outline-path 'file)
+  (org-outline-path-complete-in-steps nil)
+  (org-format-latex-options
+  '(:foreground default :background default :scale 1.5
+      :html-foreground "Black" :html-background "Transparent"
+      :html-scale 1.5 :matchers ("begin" "$1" "$" "$$" "\\(" "\\["))))
 #+END_SRC
 
 ** Org Roam
@@ -2199,82 +2208,72 @@ is embedded *at export time* rather than at load time — otherwise a missing
 
 #+BEGIN_SRC emacs-lisp
 (defun my/org-export-to-export-dir (orig-fun extension &optional subtreep pub-dir)
-"Mirror the Org source tree under `org-directory'/export/."
-(let* ((org-root    (my/normalise-dir org-directory))
-        (export-root (expand-file-name "export/" org-root))
-        (file        (buffer-file-name (buffer-base-buffer)))
-        (rel         (and file
-                        (string-prefix-p org-root (expand-file-name file))
-                        (file-relative-name (expand-file-name file) org-root)))
-        (pub-dir     (or pub-dir
-                        (and rel
-                            (expand-file-name (or (file-name-directory rel) "")
-                                                export-root)))))
-(when pub-dir (make-directory pub-dir t))
-(funcall orig-fun extension subtreep pub-dir)))
+  "Mirror the Org source tree under `org-directory'/export/."
+  (let* ((org-root    (file-name-as-directory (expand-file-name org-directory)))
+         (export-root (expand-file-name "export/" org-root))
+         (file        (buffer-file-name (buffer-base-buffer)))
+         (rel         (and file
+                         (string-prefix-p org-root (expand-file-name file))
+                         (file-relative-name (expand-file-name file) org-root)))
+         (pub-dir     (or pub-dir
+                          (and rel
+                               (expand-file-name (or (file-name-directory rel) "")
+                                                 export-root)))))
+    (when pub-dir (make-directory pub-dir t))
+    (funcall orig-fun extension subtreep pub-dir)))
 
 (with-eval-after-load 'ox
-(advice-add 'org-export-output-file-name :around #'my/org-export-to-export-dir))
+  (advice-add 'org-export-output-file-name :around #'my/org-export-to-export-dir))
 
-;; ── Syntax highlighting for HTML export ────────────────────────────────────
-;; `ox-html' fontifies src blocks by running font-lock in a temp buffer and
-;; then converting the resulting faces to HTML.  That conversion is done by
-;; `htmlize', which is NEITHER built into Emacs NOR a dependency of Org.
-;; Without it, `org-html-fontify-code' emits
-;;   "Cannot fontify source block (htmlize.el >= 1.34 required)"
-;; once PER SOURCE BLOCK and falls back to plain text.
 (use-package htmlize
-:defer t
-:commands (htmlize-buffer htmlize-region htmlize-file))
+  :defer t
+  :commands (htmlize-buffer htmlize-region htmlize-file))
 
 (with-eval-after-load 'ox-html
-;; `inline-css' bakes colours into style="..." attributes: the export is
-;; self-contained, no extra stylesheet needed.  This is already the default;
-;; set it explicitly so the choice is documented.
-(setq org-html-htmlize-output-type 'inline-css)
-;; Class-name prefix used when `org-html-htmlize-output-type' is `css'.
-(setq org-html-htmlize-font-prefix "org-"))
+  (setq org-html-htmlize-output-type 'inline-css)
+  (setq org-html-htmlize-font-prefix "org-"))
 
 (use-package ox-tufte
-:after ox
-:config
-(defun my/org-html-embed-tufte-css ()
-"Read tufte.css + ox-tufte.css from disk and wrap them in a <style> block."
-(let* ((css-dir (expand-file-name "static/css/" org-directory))
-        (tufte   (expand-file-name "tufte.css" css-dir))
-        (ox      (expand-file-name "ox-tufte.css" css-dir)))
-    (concat
-    "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Mono\" rel=\"stylesheet\">\n"
-    "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Sans\" rel=\"stylesheet\">\n"
-    "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Serif\" rel=\"stylesheet\">\n"
-    "<style type=\"text/css\">\n"
-    (if (file-readable-p tufte)
-        (with-temp-buffer (insert-file-contents tufte) (buffer-string))
-        "/* WARNING: tufte.css not found */\n")
-    "\n/* ===== ox-tufte.css ===== */\n"
-    (if (file-readable-p ox)
-        (with-temp-buffer (insert-file-contents ox) (buffer-string))
-        "/* WARNING: ox-tufte.css not found */\n")
-    "\n/* ===== IBM Plex overrides ===== */\n"
-    "body, article { font-family: \"IBM Plex Serif\", et-book, Georgia, serif !important;"
-    " background-color: #fffff8; color: #111; }\n"
-    "h1, h2, h3, h4, h5, .sans { font-family: \"IBM Plex Sans\", system-ui, sans-serif !important;"
-    " font-weight: 500; }\n"
-    "code, pre, .org-src-container pre { font-family: \"IBM Plex Mono\", ui-monospace, monospace !important; }\n"
-    ".sidenote, .marginnote { font-family: \"IBM Plex Serif\", Georgia, serif; }\n"
-    "mjx-container, .MathJax, .katex { margin: 0.6em 0; overflow-x: auto;"
-    " overflow-y: hidden; max-width: 100%; }\n"
-    ".org-latex-preview { max-width: 100%; height: auto; }\n"
-    "</style>")))
+  :after ox
+  :config
+  (defun my/org-html-embed-tufte-css ()
+    "Read tufte.css + ox-tufte.css from disk and wrap them in a <style> block."
+    (let* ((css-dir (expand-file-name "static/css/" org-directory))
+           (tufte   (expand-file-name "tufte.css" css-dir))
+           (ox      (expand-file-name "ox-tufte.css" css-dir)))
+      (concat
+       "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Mono\" rel=\"stylesheet\">\n"
+       "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Sans\" rel=\"stylesheet\">\n"
+       "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Serif\" rel=\"stylesheet\">\n"
+       "<style type=\"text/css\">\n"
+       (if (file-readable-p tufte)
+           (with-temp-buffer (insert-file-contents tufte) (buffer-string))
+         "/* WARNING: tufte.css not found */\n")
+       "\n/* ===== ox-tufte.css ===== */\n"
+       (if (file-readable-p ox)
+           (with-temp-buffer (insert-file-contents ox) (buffer-string))
+         "/* WARNING: ox-tufte.css not found */\n")
+       "\n/* ===== IBM Plex overrides ===== */\n"
+       "body, article { font-family: \"IBM Plex Serif\", et-book, Georgia, serif !important;"
+       " background-color: #fffff8; color: #111; }\n"
+       "h1, h2, h3, h4, h5, .sans { font-family: \"IBM Plex Sans\", system-ui, sans-serif !important;"
+       " font-weight: 500; }\n"
+       "code, pre, .org-src-container pre { font-family: \"IBM Plex Mono\", ui-monospace, monospace !important; }\n"
+       ".sidenote, .marginnote { font-family: \"IBM Plex Serif\", Georgia, serif; }\n"
+       "mjx-container, .MathJax, .katex { margin: 0.6em 0; overflow-x: auto;"
+       " overflow-y: hidden; max-width: 100%; }\n"
+       ".org-latex-preview { max-width: 100%; height: auto; }\n"
+       "</style>")))
 
-(setq org-html-head-include-default-style nil)
+  (setq org-html-head-include-default-style nil)
 
-;; Compute the head at export time, not at load time.
-(defun my/org-html-head-refresh (&rest _)
-"Rebuild `org-html-head' from the CSS files on disk."
-(setq org-html-head (my/org-html-embed-tufte-css)))
-(advice-add 'org-html-export-to-html :before #'my/org-html-head-refresh)
-(advice-add 'org-html-export-as-html :before #'my/org-html-head-refresh))
+  (defun my/org-html-head-refresh (&rest _)
+    "Rebuild `org-html-head' from the CSS files on disk."
+    (setq org-html-head (my/org-html-embed-tufte-css)))
+
+  (advice-add 'org-html-export-to-file :before #'my/org-html-head-refresh)
+  (advice-add 'org-html-export-to-html :before #'my/org-html-head-refresh)
+  (advice-add 'org-html-export-as-html :before #'my/org-html-head-refresh))
 #+END_SRC
 
 ** LaTeX export
@@ -2313,6 +2312,21 @@ every export failed with "Package minted Error: You must invoke LaTeX with the
     (""     "microtype" t))))
 #+END_SRC
 
+** Qol
+:PROPERTIES:
+:CUSTOM_ID: h-bb502948
+:END:
+#+begin_src elisp
+(with-eval-after-load 'org
+  (setq org-link-abbrev-alist
+        (append org-link-abbrev-alist
+                '(("wp"         . "https://en.wikipedia.org/wiki/%h")
+                  ("wikipedia"  . "https://en.wikipedia.org/wiki/%h")
+                  ("gh"         . "https://github.com/%s")
+                  ("github"     . "https://github.com/%s")
+                  ("archwiki"   . "https://wiki.archlinux.org/title/%h")
+                  ("rfc"        . "https://datatracker.ietf.org/doc/html/rfc%s")))))
+#+end_src
 * Programming
 :PROPERTIES:
 :CUSTOM_ID: h-902eea94

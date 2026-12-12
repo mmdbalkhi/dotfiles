@@ -84,7 +84,16 @@
 ;; and you get a mixed installation with broken autoloads.
 (straight-use-package '(org :type built-in))
 
-;; [[file:readme.org::#h-fad8804a][Identity and paths:1]]
+;; Identity and paths
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-fad8804a
+;; :END:
+
+;; Read the identity from git so it stays in one place.  Every directory used later
+;; in the file is defined here, expanded and with a trailing slash — this is the
+;; single most important invariant for avoiding path bugs.
+
+
 (defun my/git-config (key)
   "Return the git config value for KEY, or nil when git/key is missing."
   (when (executable-find "git")
@@ -106,9 +115,15 @@
 Every root used by project.el, Projectile or Dired must go through this:
 a root without a trailing slash is what produces `dirfile' concatenations."
   (file-name-as-directory (expand-file-name dir)))
-;; Identity and paths:1 ends here
 
-;; [[file:readme.org::#h-1c7e3d14][Server:1]]
+;; Server
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-1c7e3d14
+;; :END:
+
+;; A plain =emacs= also starts a server so =emacsclient= works from other terminals.
+
+
 (defvar my/start-server t
   "Non-nil means a plain (non-daemon) Emacs also starts the server.")
 
@@ -119,9 +134,17 @@ a root without a trailing slash is what produces `dirfile' concatenations."
             ;; which is exactly what we want: do not steal the socket.
             (when (and my/start-server (not (daemonp)) (not (server-running-p)))
               (server-start))))
-;; Server:1 ends here
 
-;; [[file:readme.org::#h-e951091c][GC and idle housekeeping:1]]
+;; GC and idle housekeeping
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-e951091c
+;; :END:
+
+;; The previous version ran =garbage-collect= on =focus-out-hook=.  Combined with
+;; =super-save= that meant a full GC *and* a disk write every time you alt-tabbed.
+;; Only the idle timer remains.
+
+
 ;; Collect when Emacs has been idle for five minutes.  `t' means repeat.
 (run-with-idle-timer 300 t #'garbage-collect)
 
@@ -141,9 +164,15 @@ a root without a trailing slash is what produces `dirfile' concatenations."
                   shown
                   (> (float-time (time-since shown)) 86400))
          (kill-buffer buf))))))
-;; GC and idle housekeeping:1 ends here
 
-;; [[file:readme.org::#h-107368dc][Editing defaults:1]]
+;; Editing defaults
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-107368dc
+;; :END:
+
+;; Each built-in mode is enabled exactly once, here.
+
+
 (electric-indent-mode 1)
 (electric-pair-mode 1)      ; the only auto-pairing package; puni handles structure
 (save-place-mode 1)         ; remember point per file (the modern API)
@@ -174,9 +203,16 @@ a root without a trailing slash is what produces `dirfile' concatenations."
 (global-set-key (kbd "M-/") #'hippie-expand)
 ;; Duplicate line or region.
 (global-set-key (kbd "C-c d") #'duplicate-dwim)
-;; Editing defaults:1 ends here
 
-;; [[file:readme.org::#h-backups][History, backups and auto-save:1]]
+;; History, backups and auto-save
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-backups
+;; :END:
+
+;; Keep the working tree clean: backups and auto-saves go to a dedicated directory
+;; instead of =/tmp= (which is wiped on reboot) or next to the file.
+
+
 (defvar my/backup-dir (expand-file-name "backups/" user-emacs-directory))
 (defvar my/autosave-dir (expand-file-name "autosaves/" user-emacs-directory))
 (make-directory my/backup-dir t)
@@ -194,9 +230,18 @@ a root without a trailing slash is what produces `dirfile' concatenations."
 ;; Persist the search rings and the kill ring across sessions.
 (setq savehist-additional-variables '(search-ring regexp-search-ring kill-ring)
       savehist-autosave-interval 60)
-;; History, backups and auto-save:1 ends here
 
-;; [[file:readme.org::#h-1269dbae][Large, remote and symlinked files:1]]
+;; Large, remote and symlinked files
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-1269dbae
+;; :END:
+
+;; Three different situations that all deserve the same treatment: turn off the
+;; expensive machinery.  The old symlink handler set =eglot-managed-mode= to nil
+;; with =setq-local=, which lies to Eglot about its own state — it now uses the
+;; real API.
+
+
 (defvar my/large-file-threshold (* 1024 1024)
   "Buffers larger than this many characters get heavy features disabled.")
 
@@ -228,9 +273,17 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 ;; Line numbers everywhere else.
 (global-display-line-numbers-mode 1)
 (setq display-line-numbers-type 'relative)  ; pairs naturally with Evil counts
-;; Large, remote and symlinked files:1 ends here
 
-;; [[file:readme.org::#h-b86876f7][Clipboard (Wayland):1]]
+;; Clipboard (Wayland)
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-b86876f7
+;; :END:
+
+;; Under pure Wayland Emacs sometimes cannot talk to the clipboard directly.
+;; =wl-clipboard= bridges it.  Both hooks are only installed when the binaries
+;; exist, so this is a no-op on X11 or on a TTY.
+
+
 (setq select-enable-clipboard t
       select-enable-primary t)
 
@@ -249,9 +302,16 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 
   (setq interprogram-cut-function   #'my/wl-copy
         interprogram-paste-function #'my/wl-paste))
-;; Clipboard (Wayland):1 ends here
 
-;; [[file:readme.org::#h-5182d5ed][Fonts:1]]
+;; Fonts
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-5182d5ed
+;; :END:
+
+;; Fonts are applied *per frame*, because under a daemon no graphical frame exists
+;; when init.el runs.
+
+
 ;; Rendering knobs.  `inhibit-compacting-font-caches' matters a lot with Nerd
 ;; Font icon ranges: without it Emacs periodically stalls to compact the cache.
 (setq x-underline-at-descent-line t
@@ -292,9 +352,17 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 ;; Every new emacsclient frame gets the fonts too.
 (add-hook 'after-make-frame-functions #'my/apply-fonts)
 (unless (daemonp) (my/apply-fonts))
-;; Fonts:1 ends here
 
-;; [[file:readme.org::#h-a33332db][Theme:1]]
+;; Theme
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-a33332db
+;; :END:
+
+;; *All* Modus options must be set before =load-theme=: they are read at load time.
+;; The palette overrides used to live in the mode-line section, i.e. after the
+;; theme was already loaded, so they had no effect at all.
+
+
 ;; Mixed fonts: `fixed-pitch' inside tables/source blocks even when the buffer
 ;; is in `variable-pitch-mode'.
 (setopt modus-themes-mixed-fonts t
@@ -314,9 +382,21 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
   :config
   ;; NOERROR = t: do not abort init if the theme file is missing.
   (load-theme 'goy-dark t))
-;; Theme:1 ends here
 
-;; [[file:readme.org::#h-c21db571][Mode-line:1]]
+;; Mode-line
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-c21db571
+;; :END:
+
+;; A hand-written mode-line.  Two rules govern its design:
+
+;; 1. *Nothing that runs a process or touches the disk may run on redraw.*  The
+;;    mode-line is re-evaluated on every cursor move.  The old version called
+;;    =vc-state= and =vc-responsible-backend= there, which is a =git= subprocess per
+;;    keystroke on large repositories.
+;; 2. Buffer-local state is computed by hooks, and the mode-line only reads it.
+
+
 ;; ── 1. Language version ────────────────────────────────────────────────────
 ;; Probed once per (executable, directory) pair, on idle, never synchronously
 ;; inside `after-change-major-mode-hook'.
@@ -494,9 +574,17 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 
 (set-face-attribute 'mode-line nil :height 1.0 :box nil)
 (set-face-attribute 'mode-line-inactive nil :height 1.0 :box nil)
-;; Mode-line:1 ends here
 
-;; [[file:readme.org::#h-d7822f7c][Dashboard:1]]
+;; Dashboard
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-d7822f7c
+;; :END:
+
+;; A calm startup screen.  =my/open-dashboard= is defined here — it is bound to
+;; =SPC d= and previously did not exist, which made that binding a void-function
+;; error, especially under a daemon where the startup hook is skipped.
+
+
 (defvar my/reading-list
   '(("Category Theory in Context"      . "Riehl")
     ("Software Foundations, Vol. 1"    . "Pierce et al.")
@@ -558,9 +646,13 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
       (progn (switch-to-buffer dashboard-buffer-name)
              (dashboard-refresh-buffer))
     (dashboard-open)))
-;; Dashboard:1 ends here
 
-;; [[file:readme.org::#h-ffa8a174][Code and text decoration:1]]
+;; Code and text decoration
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-ffa8a174
+;; :END:
+
+
 ;; Vertical indentation guides; tree-sitter aware when a grammar is present.
 (use-package indent-bars
   :hook (prog-mode . indent-bars-mode)
@@ -604,9 +696,17 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
      ">>-" ">>=" ">>>" "<*" "<*>" "<|" "<|>" "<$" "<$>" "<!--" "<-"
      "<--" "<->" "<+" "<+>" "<==" "<=>" "<=<" "<>" "<<" "<<-" "<<="
      "<<<" "<~" "<~~" "</" "</>" "~@" "~-" "~>" "~~" "~~>" "%%")))
-;; Code and text decoration:1 ends here
 
-;; [[file:readme.org::#h-23c730da][Visual feedback:1]]
+;; Visual feedback
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-23c730da
+;; :END:
+
+;; =smooth-scrolling= is gone: it manipulates =scroll-margin= on every command and
+;; fight with =pixel-scroll-precision-mode=, which is built in and does sub-line
+;; scrolling properly.
+
+
 ;; silence beacon warnings
 ;; Warning: the function ‘beacon--seq-mapn’ is not known to be defined.
 
@@ -639,9 +739,15 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 ;; Sub-line precision scrolling (Emacs 29+).  Replaces smooth-scrolling.
 (when (fboundp 'pixel-scroll-precision-mode)
   (pixel-scroll-precision-mode 1))
-;; Visual feedback:1 ends here
 
-;; [[file:readme.org::#h-979a5beb][Tabs, workspaces and popups:1]]
+;; Tabs, workspaces and popups
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-979a5beb
+;; :END:
+
+;; =tab-bar= must be enabled before =tabspaces=, which builds on it.
+
+
 (use-package tab-bar
   :ensure nil :straight (:type built-in)
   :demand t
@@ -674,9 +780,13 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
      "^\\*shell.*\\*$"  shell-mode
      "^\\*term.*\\*$"   term-mode
      "^\\*vterm.*\\*$"  vterm-mode)))
-;; Tabs, workspaces and popups:1 ends here
 
-;; [[file:readme.org::#h-f7b48e5c][Minibuffer UI:1]]
+;; Minibuffer UI
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-f7b48e5c
+;; :END:
+
+
 (use-package vertico
   :hook (after-init . vertico-mode)
   :custom
@@ -713,9 +823,13 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 
 (use-package marginalia
   :hook (after-init . marginalia-mode))
-;; Minibuffer UI:1 ends here
 
-;; [[file:readme.org::#h-consult][Consult:1]]
+;; Consult
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-consult
+;; :END:
+
+
 (use-package consult
   :bind (("C-c M-x" . consult-mode-command)
          ("C-c h"   . consult-history)
@@ -782,9 +896,13 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
   (imenu-list-auto-resize t)
   (imenu-list-position 'right)
   (imenu-list-focus-after-activation t))
-;; Consult:1 ends here
 
-;; [[file:readme.org::#h-15642158][Embark:1]]
+;; Embark
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-15642158
+;; :END:
+
+
 ;; Context actions on minibuffer candidates and on the thing at point.
 (use-package embark
   :bind (("C-."   . embark-act)
@@ -796,9 +914,16 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 (use-package embark-consult
   :after (embark consult)
   :hook (embark-collect-mode . consult-preview-at-point-mode))
-;; Embark:1 ends here
 
-;; [[file:readme.org::#h-d36788ba][In-buffer completion:1]]
+;; In-buffer completion
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-d36788ba
+;; :END:
+
+;; Corfu is declared exactly once (it used to appear in two places, one of which
+;; enabled =corfu-history-mode= before Corfu was configured).
+
+
 (use-package corfu
   :hook (after-init . global-corfu-mode)
   :custom
@@ -845,9 +970,13 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 (use-package completion-preview
   :ensure nil :straight (:type built-in)
   :hook (after-init . global-completion-preview-mode))
-;; In-buffer completion:1 ends here
 
-;; [[file:readme.org::#h-43faf67a][Discoverability:1]]
+;; Discoverability
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-43faf67a
+;; :END:
+
+
 ;; Built in since Emacs 30.
 (use-package which-key
   :ensure nil :straight (:type built-in)
@@ -871,9 +1000,17 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
   (dolist (mode '(editorconfig-mode eldoc-mode eldoc-box-hover-mode
                   super-save-mode rainbow-mode auto-revert-mode))
     (diminish mode)))
-;; Discoverability:1 ends here
 
-;; [[file:readme.org::#h-327a966c][Evil core:1]]
+;; Evil core
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-327a966c
+;; :END:
+
+;; The =jj= escape is rewritten.  The old version compared =char-before= with no
+;; time window, so typing "Hajj", or two slow =j= keystrokes, silently deleted a
+;; character; it also broke Evil's insert-state repeat info.
+
+
 (use-package evil
   :demand t
   :init
@@ -919,9 +1056,18 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
         (self-insert-command 1 ?j))))
 
   (define-key evil-insert-state-map (kbd "j") #'my/evil-insert-j))
-;; Evil core:1 ends here
 
-;; [[file:readme.org::#h-3d0b4f1b][Evil extras:1]]
+;; Evil extras
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-3d0b4f1b
+;; :END:
+
+;; =evil-collection= is initialised with an explicit mode list.  Calling
+;; =(evil-collection-init)= with no argument walks every supported mode and loads
+;; a lot of packages eagerly; more importantly it must run *after* Evil and after
+;; the modes it touches exist.
+
+
 (use-package evil-collection
   :after evil
   :demand t
@@ -992,9 +1138,19 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
                      minibuffer-local-isearch-map))
     (evil-define-key 'insert map (kbd "ESC") #'abort-minibuffers)
     (evil-define-key 'normal map (kbd "ESC") #'abort-minibuffers)))
-;; Evil extras:1 ends here
 
-;; [[file:readme.org::#h-eda3655a][Leader key (SPC):1]]
+;; Leader key (SPC)
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-eda3655a
+;; :END:
+
+;; =general= is loaded after Evil.  =:non-normal-prefix "M-SPC"= means SPC still
+;; types a space in insert/emacs state — the leader there is =M-SPC=.
+
+;; Every command referenced below is defined somewhere in this file; the previous
+;; version pointed at =my/open-dashboard=, which did not exist.
+
+
 (use-package general
   :after evil
   :demand t
@@ -1056,9 +1212,31 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
     "wd"  '(delete-window              :which-key "delete")
     "w/"  '(split-window-right         :which-key "split right")
     "w-"  '(split-window-below         :which-key "split below")))
-;; Leader key (SPC):1 ends here
 
-;; [[file:readme.org::#h-project-el][project.el:1]]
+;; project.el
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-project-el
+;; :END:
+
+;; Three independent things were wrong:
+
+;; 1. *Root normalisation.* =project-root= must return an absolute directory name
+;;    **with a trailing slash**.  A root without the slash makes every downstream
+;;    =concat= produce =dirfile=.  The old advice only called =expand-file-name=,
+;;    which does not add the slash.
+;; 2. *Candidate presentation.* The default reader,
+;;    =project--read-file-cpd-relative=, computes a common parent directory with
+;;    =(try-completion "" all-files)=, strips that many characters from every
+;;    candidate, and re-expands the chosen one afterwards.  =try-completion= is
+;;    sensitive to =completion-styles=, so with orderless in the mix the prefix can
+;;    be wrong — and then the strip/re-expand round trip loses a separator or a
+;;    whole path segment.  =project--read-file-absolute= skips the round trip
+;;    entirely: candidates are absolute file names and what you pick is what opens.
+;; 3. *Completion category.* project.el uses the =project-file= category, not
+;;    =file=, so the =file= override never applied here (fixed in the orderless
+;;    block above).
+
+
 (use-package project
   :ensure nil :straight (:type built-in)
   :demand t
@@ -1097,9 +1275,17 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
 
   ;; Run after the VC backend so real repositories still win.
   (add-hook 'project-find-functions #'my/project-try-w 50))
-;; project.el:1 ends here
 
-;; [[file:readme.org::#h-projectile][Projectile:1]]
+;; Projectile
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-projectile
+;; :END:
+
+;; Projectile is kept for its project-type commands (=C-c p=), but project.el is
+;; the canonical backend everywhere else.  The custom root function now returns a
+;; proper directory name.
+
+
 (use-package projectile
   :hook (after-init . projectile-mode)
   :bind-keymap ("C-c p" . projectile-command-map)
@@ -1121,9 +1307,25 @@ The result MUST end in a slash; returning a bare path is what caused
             (expand-file-name (file-name-as-directory first) w))))))
 
   (add-to-list 'projectile-project-root-functions #'my/projectile-w-subdir-root))
-;; Projectile:1 ends here
 
-;; [[file:readme.org::#h-dired][Dired:1]]
+;; Dired
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-dired
+;; :END:
+
+;; All Dired-related packages live here, in dependency order, and nowhere else.
+
+;; The critical fix: *dired-subtree has no minor mode.*  Its source defines only
+;; commands (=dired-subtree-insert=, =-remove=, =-toggle=, =-cycle=, …).  The old
+;; =:hook (dired-mode . dired-subtree-mode)= made Emacs autoload
+;; =dired-subtree.elc= looking for a function that is never defined, which aborted
+;; =dired-mode-hook= — and that is why =SPC p d= appeared to "fail to load dired".
+
+;; Note also that dired-subtree *redefines* =dired-current-directory= and
+;; =dired-get-subdir= to be subtree-aware.  That is intentional upstream behaviour,
+;; but it is another reason to load it explicitly rather than through a hook.
+
+
 ;; ── Core Dired (built in) ──────────────────────────────────────────────────
 (use-package dired
   :ensure nil :straight (:type built-in)
@@ -1197,9 +1399,13 @@ The result MUST end in a slash; returning a bare path is what caused
 (use-package nerd-icons-dired
   :after (dired nerd-icons)
   :hook (dired-mode . nerd-icons-dired-mode))
-;; Dired:1 ends here
 
-;; [[file:readme.org::#h-buffers-remote][Buffers, remote files and terminals:1]]
+;; Buffers, remote files and terminals
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-buffers-remote
+;; :END:
+
+
 (use-package ibuffer
   :ensure nil :straight (:type built-in)
   :bind ("C-x C-b" . ibuffer)
@@ -1230,9 +1436,13 @@ The result MUST end in a slash; returning a bare path is what caused
 ;; Visual undo tree.
 (use-package vundo
   :commands vundo)
-;; Buffers, remote files and terminals:1 ends here
 
-;; [[file:readme.org::#h-motion][Motion and selection:1]]
+;; Motion and selection
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-motion
+;; :END:
+
+
 ;; Jump to any visible character.  C-; belongs to embark-dwim.
 (use-package avy
   :bind ("C-'" . avy-goto-char))
@@ -1273,9 +1483,17 @@ The result MUST end in a slash; returning a bare path is what caused
 ;; M-w picks the thing at point when there is no region.
 (use-package easy-kill
   :bind ([remap kill-ring-save] . easy-kill))
-;; Motion and selection:1 ends here
 
-;; [[file:readme.org::#h-fd9a57bc][Structural editing:1]]
+;; Structural editing
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-fd9a57bc
+;; :END:
+
+;; =Puni= keeps parentheses balanced.  Its keys are moved off =M-s=, which is the
+;; consult search prefix — binding =puni-splice= there made every =M-s …= command
+;; unreachable in programming buffers.
+
+
 (use-package puni
   :straight (:host github :repo "AmaiKinono/puni")
   :hook (prog-mode . puni-mode)
@@ -1293,9 +1511,13 @@ The result MUST end in a slash; returning a bare path is what caused
       (kbd "C") (lambda () (interactive)
                   (puni-kill-line)
                   (evil-insert-state)))))
-;; Structural editing:1 ends here
 
-;; [[file:readme.org::#h-persistence][Persistence and automatic saving:1]]
+;; Persistence and automatic saving
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-persistence
+;; :END:
+
+
 ;; Undo history survives restarts.  Large files are excluded by
 ;; `my/large-file-setup' via `undo-fu-session-inhibit'.
 (use-package undo-fu-session
@@ -1312,9 +1534,13 @@ The result MUST end in a slash; returning a bare path is what caused
   (super-save-auto-save-when-idle t)
   (super-save-idle-duration 5)
   (super-save-remote-files nil))     ; never write over TRAMP implicitly
-;; Persistence and automatic saving:1 ends here
 
-;; [[file:readme.org::#h-env][Environment and project conventions:1]]
+;; Environment and project conventions
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-env
+;; :END:
+
+
 ;; .editorconfig support.  Declared once; it used to appear twice.
 (use-package editorconfig
   :hook (after-init . editorconfig-mode)
@@ -1333,9 +1559,13 @@ The result MUST end in a slash; returning a bare path is what caused
 ;; *scratch*.  The global mode is what actually propagates .envrc per buffer.
 (use-package envrc
   :hook (after-init . envrc-global-mode))
-;; Environment and project conventions:1 ends here
 
-;; [[file:readme.org::#h-misc-editing][Snippets, docs and misc commands:1]]
+;; Snippets, docs and misc commands
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-misc-editing
+;; :END:
+
+
 ;; Eldoc in programming buffers, plus a childframe instead of the echo area.
   (use-package eldoc
     :ensure nil :straight (:type built-in)
@@ -1377,9 +1607,18 @@ The result MUST end in a slash; returning a bare path is what caused
         ("C-c r" . crux-rename-buffer-and-file)
         ("s-r"   . crux-recentf-find-file)
         ("s-k"   . crux-kill-whole-line)))
-;; Snippets, docs and misc commands:1 ends here
 
-;; [[file:readme.org::#h-2595f812][BIDI:1]]
+;; BIDI
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-2595f812
+;; :END:
+
+;; Reordering used to be globally disabled.  For a Persian/Arabic author that is
+;; not a performance tweak, it is a correctness bug: letters do not join and runs
+;; appear in logical order.  It is now on (the Emacs default); =SPC t b= still
+;; switches a buffer to fast LTR-only rendering when you need it.
+
+
 ;; Keep the bidirectional parenthesis algorithm off: it is the expensive part
 ;; and is rarely needed for prose.
 (setq-default bidi-display-reordering t
@@ -1399,9 +1638,13 @@ The result MUST end in a slash; returning a bare path is what caused
         bidi-paragraph-direction)
 (force-mode-line-update)
 (redraw-display))
-;; BIDI:1 ends here
 
-;; [[file:readme.org::#h-c7a5c469][Zen mode:1]]
+;; Zen mode
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-c7a5c469
+;; :END:
+
+
 (use-package olivetti
 :commands olivetti-mode
 :custom
@@ -1430,9 +1673,13 @@ The result MUST end in a slash; returning a bare path is what caused
 (interactive)
 (require 'olivetti)
 (olivetti-mode 'toggle))
-;; Zen mode:1 ends here
 
-;; [[file:readme.org::#h-29f35118][Core:1]]
+;; Core
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-29f35118
+;; :END:
+
+
 (use-package org
 :ensure nil :straight (:type built-in)
 :defer t
@@ -1454,13 +1701,22 @@ The result MUST end in a slash; returning a bare path is what caused
 (org-auto-align-tags nil)
 (org-startup-with-latex-preview nil)
 (org-preview-latex-default-process 'dvisvgm)   ; crisp SVG previews
+(org-use-sub-superscripts '{})
+(org-insert-heading-respect-content t)
+(org-M-RET-may-split-line nil)
+(org-refile-use-outline-path 'file)
+(org-outline-path-complete-in-steps nil)
 (org-format-latex-options
 '(:foreground default :background default :scale 1.5
     :html-foreground "Black" :html-background "Transparent"
     :html-scale 1.5 :matchers ("begin" "$1" "$" "$$" "\\(" "\\["))))
-;; Core:1 ends here
 
-;; [[file:readme.org::#h-ba7986cb][Org Roam:1]]
+;; Org Roam
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-ba7986cb
+;; :END:
+
+
 (use-package org-roam
 :after org
 :custom
@@ -1486,9 +1742,16 @@ The result MUST end in a slash; returning a bare path is what caused
 (org-roam-ui-follow t)
 (org-roam-ui-update-on-save t)
 (org-roam-ui-open-on-start nil))
-;; Org Roam:1 ends here
 
-;; [[file:readme.org::#h-b50b64bd][Automatic CUSTOM_IDs:1]]
+;; Automatic CUSTOM_IDs
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-b50b64bd
+;; :END:
+
+;; Files with =#+OPTIONS: auto-id:t= get a stable =h-xxxxxxxx= CUSTOM_ID on every
+;; headline when saved.  Existing ids are never overwritten.
+
+
 (with-eval-after-load 'org
 (require 'org-id)
 (setq org-id-locations-file
@@ -1522,89 +1785,95 @@ The result MUST end in a slash; returning a bare path is what caused
         (lambda ()
             (when (org-at-heading-p)
             (my/org-custom-id-get (point) t)))))
-;; Automatic CUSTOM_IDs:1 ends here
 
-;; [[file:readme.org::#h-d8ec6da9][HTML export with Tufte CSS:1]]
+;; HTML export with Tufte CSS
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-d8ec6da9
+;; :END:
+
+;; Two fixes: the export directory advice tolerates indirect buffers, and the CSS
+;; is embedded *at export time* rather than at load time — otherwise a missing
+;; =tufte.css= on the day you started Emacs was baked into every export forever.
+
+
 (defun my/org-export-to-export-dir (orig-fun extension &optional subtreep pub-dir)
-"Mirror the Org source tree under `org-directory'/export/."
-(let* ((org-root    (my/normalise-dir org-directory))
-        (export-root (expand-file-name "export/" org-root))
-        (file        (buffer-file-name (buffer-base-buffer)))
-        (rel         (and file
-                        (string-prefix-p org-root (expand-file-name file))
-                        (file-relative-name (expand-file-name file) org-root)))
-        (pub-dir     (or pub-dir
-                        (and rel
-                            (expand-file-name (or (file-name-directory rel) "")
-                                                export-root)))))
-(when pub-dir (make-directory pub-dir t))
-(funcall orig-fun extension subtreep pub-dir)))
+  "Mirror the Org source tree under `org-directory'/export/."
+  (let* ((org-root    (file-name-as-directory (expand-file-name org-directory)))
+         (export-root (expand-file-name "export/" org-root))
+         (file        (buffer-file-name (buffer-base-buffer)))
+         (rel         (and file
+                         (string-prefix-p org-root (expand-file-name file))
+                         (file-relative-name (expand-file-name file) org-root)))
+         (pub-dir     (or pub-dir
+                          (and rel
+                               (expand-file-name (or (file-name-directory rel) "")
+                                                 export-root)))))
+    (when pub-dir (make-directory pub-dir t))
+    (funcall orig-fun extension subtreep pub-dir)))
 
 (with-eval-after-load 'ox
-(advice-add 'org-export-output-file-name :around #'my/org-export-to-export-dir))
+  (advice-add 'org-export-output-file-name :around #'my/org-export-to-export-dir))
 
-;; ── Syntax highlighting for HTML export ────────────────────────────────────
-;; `ox-html' fontifies src blocks by running font-lock in a temp buffer and
-;; then converting the resulting faces to HTML.  That conversion is done by
-;; `htmlize', which is NEITHER built into Emacs NOR a dependency of Org.
-;; Without it, `org-html-fontify-code' emits
-;;   "Cannot fontify source block (htmlize.el >= 1.34 required)"
-;; once PER SOURCE BLOCK and falls back to plain text.
 (use-package htmlize
-:defer t
-:commands (htmlize-buffer htmlize-region htmlize-file))
+  :defer t
+  :commands (htmlize-buffer htmlize-region htmlize-file))
 
 (with-eval-after-load 'ox-html
-;; `inline-css' bakes colours into style="..." attributes: the export is
-;; self-contained, no extra stylesheet needed.  This is already the default;
-;; set it explicitly so the choice is documented.
-(setq org-html-htmlize-output-type 'inline-css)
-;; Class-name prefix used when `org-html-htmlize-output-type' is `css'.
-(setq org-html-htmlize-font-prefix "org-"))
+  (setq org-html-htmlize-output-type 'inline-css)
+  (setq org-html-htmlize-font-prefix "org-"))
 
 (use-package ox-tufte
-:after ox
-:config
-(defun my/org-html-embed-tufte-css ()
-"Read tufte.css + ox-tufte.css from disk and wrap them in a <style> block."
-(let* ((css-dir (expand-file-name "static/css/" org-directory))
-        (tufte   (expand-file-name "tufte.css" css-dir))
-        (ox      (expand-file-name "ox-tufte.css" css-dir)))
-    (concat
-    "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Mono\" rel=\"stylesheet\">\n"
-    "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Sans\" rel=\"stylesheet\">\n"
-    "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Serif\" rel=\"stylesheet\">\n"
-    "<style type=\"text/css\">\n"
-    (if (file-readable-p tufte)
-        (with-temp-buffer (insert-file-contents tufte) (buffer-string))
-        "/* WARNING: tufte.css not found */\n")
-    "\n/* ===== ox-tufte.css ===== */\n"
-    (if (file-readable-p ox)
-        (with-temp-buffer (insert-file-contents ox) (buffer-string))
-        "/* WARNING: ox-tufte.css not found */\n")
-    "\n/* ===== IBM Plex overrides ===== */\n"
-    "body, article { font-family: \"IBM Plex Serif\", et-book, Georgia, serif !important;"
-    " background-color: #fffff8; color: #111; }\n"
-    "h1, h2, h3, h4, h5, .sans { font-family: \"IBM Plex Sans\", system-ui, sans-serif !important;"
-    " font-weight: 500; }\n"
-    "code, pre, .org-src-container pre { font-family: \"IBM Plex Mono\", ui-monospace, monospace !important; }\n"
-    ".sidenote, .marginnote { font-family: \"IBM Plex Serif\", Georgia, serif; }\n"
-    "mjx-container, .MathJax, .katex { margin: 0.6em 0; overflow-x: auto;"
-    " overflow-y: hidden; max-width: 100%; }\n"
-    ".org-latex-preview { max-width: 100%; height: auto; }\n"
-    "</style>")))
+  :after ox
+  :config
+  (defun my/org-html-embed-tufte-css ()
+    "Read tufte.css + ox-tufte.css from disk and wrap them in a <style> block."
+    (let* ((css-dir (expand-file-name "static/css/" org-directory))
+           (tufte   (expand-file-name "tufte.css" css-dir))
+           (ox      (expand-file-name "ox-tufte.css" css-dir)))
+      (concat
+       "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Mono\" rel=\"stylesheet\">\n"
+       "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Sans\" rel=\"stylesheet\">\n"
+       "<link href=\"https://fonts.googleapis.com/css?family=IBM+Plex+Serif\" rel=\"stylesheet\">\n"
+       "<style type=\"text/css\">\n"
+       (if (file-readable-p tufte)
+           (with-temp-buffer (insert-file-contents tufte) (buffer-string))
+         "/* WARNING: tufte.css not found */\n")
+       "\n/* ===== ox-tufte.css ===== */\n"
+       (if (file-readable-p ox)
+           (with-temp-buffer (insert-file-contents ox) (buffer-string))
+         "/* WARNING: ox-tufte.css not found */\n")
+       "\n/* ===== IBM Plex overrides ===== */\n"
+       "body, article { font-family: \"IBM Plex Serif\", et-book, Georgia, serif !important;"
+       " background-color: #fffff8; color: #111; }\n"
+       "h1, h2, h3, h4, h5, .sans { font-family: \"IBM Plex Sans\", system-ui, sans-serif !important;"
+       " font-weight: 500; }\n"
+       "code, pre, .org-src-container pre { font-family: \"IBM Plex Mono\", ui-monospace, monospace !important; }\n"
+       ".sidenote, .marginnote { font-family: \"IBM Plex Serif\", Georgia, serif; }\n"
+       "mjx-container, .MathJax, .katex { margin: 0.6em 0; overflow-x: auto;"
+       " overflow-y: hidden; max-width: 100%; }\n"
+       ".org-latex-preview { max-width: 100%; height: auto; }\n"
+       "</style>")))
 
-(setq org-html-head-include-default-style nil)
+  (setq org-html-head-include-default-style nil)
 
-;; Compute the head at export time, not at load time.
-(defun my/org-html-head-refresh (&rest _)
-"Rebuild `org-html-head' from the CSS files on disk."
-(setq org-html-head (my/org-html-embed-tufte-css)))
-(advice-add 'org-html-export-to-html :before #'my/org-html-head-refresh)
-(advice-add 'org-html-export-as-html :before #'my/org-html-head-refresh))
-;; HTML export with Tufte CSS:1 ends here
+  (defun my/org-html-head-refresh (&rest _)
+    "Rebuild `org-html-head' from the CSS files on disk."
+    (setq org-html-head (my/org-html-embed-tufte-css)))
 
-;; [[file:readme.org::#h-3a8f9c21][LaTeX export:1]]
+  (advice-add 'org-html-export-to-file :before #'my/org-html-head-refresh)
+  (advice-add 'org-html-export-to-html :before #'my/org-html-head-refresh)
+  (advice-add 'org-html-export-as-html :before #'my/org-html-head-refresh))
+
+;; LaTeX export
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-3a8f9c21
+;; :END:
+
+;; =minted= shells out to Pygments, which requires =-shell-escape=.  Without it
+;; every export failed with "Package minted Error: You must invoke LaTeX with the
+;; -shell-escape flag".
+
+
 (use-package ox-latex
 :ensure nil :straight (:type built-in)
 :after org
@@ -1629,9 +1898,17 @@ The result MUST end in a slash; returning a bare path is what caused
     (""     "braket"    t)
     (""     "csquotes"  t)
     (""     "microtype" t))))
-;; LaTeX export:1 ends here
 
-;; [[file:readme.org::#h-treesit][Tree-sitter:1]]
+;; Tree-sitter
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-treesit
+;; :END:
+
+;; Emacs 31 can remap classic modes to their =-ts-mode= variants and install
+;; missing grammars by itself, so =treesit-auto= is no longer needed.  Both
+;; variables are guarded so the file still loads on Emacs 30.
+
+
 ;; Emacs 31: switch every mode that has a tree-sitter variant to it.
 (when (boundp 'treesit-enabled-modes)
 (setq treesit-enabled-modes t))
@@ -1642,9 +1919,13 @@ The result MUST end in a slash; returning a bare path is what caused
     (setq treesit-auto-install-grammar 'ask))
     ((boundp 'treesit-auto-install)
     (setq treesit-auto-install 'ask)))
-;; Tree-sitter:1 ends here
 
-;; [[file:readme.org::#h-eglot][Eglot (LSP):1]]
+;; Eglot (LSP)
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-eglot
+;; :END:
+
+
 (use-package eglot
 :ensure nil :straight (:type built-in)
 :hook (((python-base-mode
@@ -1669,9 +1950,18 @@ The result MUST end in a slash; returning a bare path is what caused
   ;; because the bridge manages Flymake itself.
   ;; (add-to-list 'eglot-stay-out-of 'flymake)
   )
-;; Eglot (LSP):1 ends here
 
-;; [[file:readme.org::#h-12ce19fc][Diagnostics: Flycheck:1]]
+;; Diagnostics: Flycheck
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-12ce19fc
+;; :END:
+
+;; Flycheck 38+ ships both the inline annotation mode and the Eglot bridge.  The
+;; third-party =flycheck-eglot= package must NOT be installed: it defines the exact
+;; same command names.  See the analysis section below for the full list of ways
+;; this can clash with the rest of the configuration.
+
+
 (use-package flycheck
   ;; Everything (annotate mode, eglot bridge, lsp bridge) lives in flycheck.el
   ;; itself since v38.  There is NO flycheck-eglot.el to require.
@@ -1711,9 +2001,13 @@ The result MUST end in a slash; returning a bare path is what caused
 ;; Clojure linting via the Joker interpreter.
 (use-package flycheck-joker
   :after flycheck)
-;; Diagnostics: Flycheck:1 ends here
 
-;; [[file:readme.org::#h-apheleia][Formatting:1]]
+;; Formatting
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-apheleia
+;; :END:
+
+
 (use-package apheleia
   :hook (after-init . apheleia-global-mode)
   :custom (apheleia-formatters-respect-indent-level nil)
@@ -1726,9 +2020,13 @@ The result MUST end in a slash; returning a bare path is what caused
         '("ruff" "format" "--stdin-filename" filepath "-"))
   (setf (alist-get 'python-mode    apheleia-mode-alist) '(ruff-check ruff-format))
   (setf (alist-get 'python-ts-mode apheleia-mode-alist) '(ruff-check ruff-format)))
-;; Formatting:1 ends here
 
-;; [[file:readme.org::#h-prose][Prose checking:1]]
+;; Prose checking
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-prose
+;; :END:
+
+
 (use-package jinx
   :hook (emacs-startup . global-jinx-mode)
   :bind (("M-$" . jinx-correct)
@@ -1739,9 +2037,17 @@ The result MUST end in a slash; returning a bare path is what caused
   (use-package langtool
     :commands (langtool-check langtool-check-buffer)
     :custom (langtool-default-language "en-GB"))
-;; Prose checking:1 ends here
 
-;; [[file:readme.org::#h-72850ea5][Python:1]]
+;; Python
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-72850ea5
+;; :END:
+
+;; The nearest =.venv= is activated *per buffer*.  The hook runs at depth =-90= so
+;; it always precedes =eglot-ensure= (depth 0); otherwise the language server was
+;; started with the system interpreter and never saw the project's environment.
+
+
 (defun my/python-uv-activate ()
   "Use the nearest .venv for this buffer (interpreter, PATH, VIRTUAL_ENV)."
   (let* ((root (or (locate-dominating-file default-directory ".venv")
@@ -1778,9 +2084,15 @@ The result MUST end in a slash; returning a bare path is what caused
                            (and (file-executable-p p) p)))))
       (add-to-list 'eglot-server-programs
                    (list '(python-mode python-ts-mode) exe "lsp")))))
-;; Python:1 ends here
 
-;; [[file:readme.org::#h-7693f750][Languages:1]]
+;; Languages
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-7693f750
+;; :END:
+
+;; Every language package is declared once, with a real trigger.
+
+
 ;; Keep .h as C-or-C++ (Emacs guesses from the contents).
 (add-to-list 'auto-mode-alist '("\\.h\\'" . c-or-c++-mode))
 
@@ -1928,9 +2240,13 @@ The result MUST end in a slash; returning a bare path is what caused
          ("\\.svelte\\'"  . web-mode)
          ("\\.erb\\'"     . web-mode)
          ("\\.jinja2?\\'" . web-mode)))
-;; Languages:1 ends here
 
-;; [[file:readme.org::#h-git][Git:1]]
+;; Git
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-git
+;; :END:
+
+
 (use-package magit
   :bind ("C-x g" . magit-status)
   :custom
@@ -1954,9 +2270,18 @@ The result MUST end in a slash; returning a bare path is what caused
   :config
   (when (fboundp 'difftastic-bindings-mode)
     (difftastic-bindings-mode 1)))
-;; Git:1 ends here
 
-;; [[file:readme.org::#h-9796e496][RSS (Elfeed):1]]
+;; RSS (Elfeed)
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-9796e496
+;; :END:
+
+;; =elfeed-cleanup= and =elfeed-cleanup-age= do not exist in Elfeed.  The old block
+;; added a void function to =elfeed-new-entry-hook=, so every fetched entry raised
+;; an error.  A real pruning function is provided instead, and it runs on a timer
+;; rather than on every entry.
+
+
 (use-package elfeed
   :commands (elfeed elfeed-update)
   :custom
@@ -2031,9 +2356,16 @@ The result MUST end in a slash; returning a bare path is what caused
   :custom
   (rmh-elfeed-org-files (list (expand-file-name "elfeed.org" org-directory)))
   :config (elfeed-org))
-;; RSS (Elfeed):1 ends here
 
-;; [[file:readme.org::#h-b68e630a][IRC:1]]
+;; IRC
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-b68e630a
+;; :END:
+
+;; Store the password with =pass insert irc/libera=.  It is a lambda, so it is read
+;; when Circe connects, not at startup.
+
+
 (use-package circe
   :commands circe
   :config
@@ -2045,9 +2377,13 @@ The result MUST end in a slash; returning a bare path is what caused
            :nickserv-password
            ,(lambda (&rest _) (auth-source-pass-get 'secret "irc/libera"))
            :channels ("#gnu" "#guix" "#voidlinux" "#xbps" "#org-mode")))))
-;; IRC:1 ends here
 
-;; [[file:readme.org::#h-82980190][Lookup, notes and containers:1]]
+;; Lookup, notes and containers
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-82980190
+;; :END:
+
+
 (use-package quickrun :commands quickrun)
 (use-package docker   :commands docker)
 (use-package pass     :commands pass)
@@ -2063,9 +2399,19 @@ The result MUST end in a slash; returning a bare path is what caused
   (deft-directory org-directory)
   (deft-extensions '("org" "md" "txt"))
   (deft-recursive t))
-;; Lookup, notes and containers:1 ends here
 
-;; [[file:readme.org::#h-5275da7d][Package helpers (straight, not package.el):1]]
+;; Package helpers (straight, not package.el)
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-5275da7d
+;; :END:
+
+;; The old =SPC c= helpers called =package-refresh-contents=,
+;; =package-install-selected-packages=, =byte-recompile-directory package-user-dir=
+;; and =package-autoremove=.  With =package-enable-at-startup nil= and straight
+;; owning the load path, =package-user-dir= is empty and those commands did
+;; nothing.  They now use straight's own API.
+
+
 (defun my/package-sync ()
   "Refresh recipe repositories and pull every installed package."
   (interactive)
@@ -2089,9 +2435,13 @@ The result MUST end in a slash; returning a bare path is what caused
   (interactive)
   (straight-freeze-versions)
   (message "straight: versions frozen."))
-;; Package helpers (straight, not package.el):1 ends here
 
-;; [[file:readme.org::#h-04bc138f][Local scripts (load.d):1]]
+;; Local scripts (load.d)
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-04bc138f
+;; :END:
+
+
 ;; Loaded last so local overrides win.  A failing file is reported, not fatal.
 (let ((load-d (expand-file-name "load.d/" user-emacs-directory)))
   (when (file-directory-p load-d)
@@ -2099,4 +2449,3 @@ The result MUST end in a slash; returning a bare path is what caused
       (condition-case err
           (load file nil 'nomessage)
         (error (message "load.d: failed to load %s: %s" file err))))))
-;; Local scripts (load.d):1 ends here

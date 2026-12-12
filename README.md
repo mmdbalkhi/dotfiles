@@ -1,9 +1,9 @@
 # dotfiles
 
-## wm
+## Emacs
+[docs](./emacs/)
+![emacs](./screenshots/emacs.png)
 
-* [sway](.config/sway/)
-
-## other
-
-* [wallpaper](.wallpaper/)
+# sway
+[docs](.config/sway/)
+![sway](./screenshots/sway.png)
