@@ -3,6 +3,5 @@
 !load.d/
 !.gitignore
 !readme.org
-!readme.html
 !init.el
 !early-init.el
