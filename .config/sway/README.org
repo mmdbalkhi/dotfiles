@@ -1,59 +1,411 @@
-#+title: SwayWM
+#+title: My SwayWM Configuration & Literate Guide
 #+author: Komeil Parseh
-#+date: <2023-04-07 Fri>
-#+description: about install and run swayWM in Arch Linux.
+#+date: <2026-12-12 Sat>
+#+description: A comprehensive, human-readable guide to installing, configuring, and mastering SwayWM on Arch Linux, featuring a Persian/English workflow and the Goy Dark Palette.
+#+startup: content
+#+PROPERTY: header-args:sway :tangle config :comments org :mkdirp yes
+#+options: toc:t num:t
 
 
+* Introduction
 
-* About install and run SwayWM in Arch Linux
-[[../../screenshots/sway.jpeg]]
-** Introduction
-Sway is an i3-compatible Wayland compositor. Actually, sway includes all of i3's
-features but in Wayland.
-    Wayland is a display server protocol like x11, but more it's secure and faster.
+Sway is a tiling Wayland compositor and a drop-in replacement for the i3 window manager. It behaves exactly like i3 but uses Wayland instead of X11, resulting in a more secure, modern, and performant experience. 
 
-** Installing
-Run this command to install wayland and sway in your arch machine:
-    #+begin_example
-    sudo pacman -S wayland sway
-    #+end_example
-Now you have wayland and sway, but still, you need to install other dep
-endencies! This rice depended on some apps and tools like:
-- [[https://github.com/greshake/i3status-rust][i3status-rs]]: bar
-- [[https://github.com/davatorium/rofi][rofi]]: appliction launcher
-- [[https://github.com/kovidgoyal/kitty][kitty]]: terminal
-- [[https://www.mozilla.org/en-US/firefox/][firefox]]: browser
-- [[https://github.com/nwg-piotr/azote][azote]]: wallpaper manger
-- [[https://github.com/bugaevc/wl-clipboard][wl-clipboard]]: cli copy/paste
-- [[https://github.com/yory8/clipman][clipman]]: clipboard manger
-- [[https://wayland.emersion.fr/slurp/][slurp]]: region selection
-- [[https://sr.ht/~emersion/grim/][grim]]: screenshot tools
-- [[https://github.com/alebastr/sway-systemd][sway-systemd]]: Systemd integration
+This document serves as a literate configuration guide. Rather than merely dumping a configuration file, it explains the reasoning and mechanics behind every section of my Sway setup. This environment is tailored for Arch Linux, featuring a bilingual (English/Persian) workflow, a refined dark theme (the Goy Dark Palette), and a lightweight, keyboard-driven productivity stack.
 
-Installing some of these apps and tools is a bit painful! A few of these packages are
-not in Arch repositories, but you can install these from aur or source.
-*** Installing from Arch repo:
-    #+begin_example
-    sudo pacman -S rofi kitty firefox clipman slurp grim
-    #+end_example
-*** Installing others via [[ https://github.com/morganamilo/paru][paru]]:
-    #+begin_example
-    paru -S azote wl-clipboard sway-systemd
-    #+end_example
-Now everything is Ok, and you can go to the next step.
-** Configuration:
-For configuration of sway, just copy =.config/sway= directory into your =$HOME=:
-    #+begin_example
-    cp -rv .config/sway ~/.config/sway
-    #+end_example
-*** i3status-rs
-If you want to use i3status-rs, copy =.config/i3status-rs= directory into your =$HOME=:
-    #+begin_example
-    cp -rv .config/sway ~/.config/sway
-    #+end_example
-** Run:
-If you want to run sway, you can use a DM or run below command on the =TTY=:
-    #+begin_example
-    XDG_SESSION_TYPE=wayland dbus-run-session sway
-    #+end_example
-Enjoye it!
+#+CAPTION: A glimpse of the SwayWM setup featuring the Goy Dark Palette, bilingual input, and a clean tiling layout.
+#+ATTR_HTML: :alt SwayWM Desktop Screenshot :width 100%
+[[file:../../screenshots/sway.png]]
+
+* Prerequisites & Installation
+
+Before configuring Sway, we need the right tools. My current setup has evolved toward a native Wayland stack, utilizing Fuzzel for application launching and Wofi specifically for clipboard management.
+
+** Core Components
+Install the base Wayland and Sway packages from the official Arch repositories:
+#+begin_src bash
+sudo pacman -S sway wayland xorg-xwayland
+#+end_src
+
+** Required Dependencies
+These packages are actively referenced in the configuration file.
+
+*** From Official Arch Repositories:
+#+begin_src bash
+  sudo pacman -S \
+      kitty \
+      firefox \
+      fuzzel \
+      wofi \
+      i3status-rs \
+      azote \
+      wl-clipboard \
+      cliphist \
+      grim \
+      slurp \
+      playerctl \
+      swaylock \
+      dunst \
+      wlsunset \
+      sway-audio-idle-inhibit \
+      pipewire \
+      pipewire-pulse \
+      wireplumber
+#+end_src
+
+*** From the AUR:
+Proper icon rendering in the bar and terminal requires a Nerd Font. 
+#+begin_src bash
+paru -S ttf-jetbrains-mono-nerd
+#+end_src
+
+* Initial Setup
+
+** 1. Directory Structure
+Create the necessary configuration directories in your home folder:
+#+begin_src bash
+mkdir -p ~/.config/sway
+mkdir -p ~/.config/i3status-rs
+mkdir -p ~/Pictures/Screenshots
+#+end_src
+
+** 2. Copying Configurations
+Copy the default Sway config as a baseline, then overwrite it with your customized version:
+#+begin_src bash
+cp /etc/sway/config ~/.config/sway/config
+#+end_src
+
+* Literate Configuration Breakdown
+
+Below is a detailed, section-by-section explanation of the ~~/.config/sway/config~ file.
+
+** Variables & Environment
+Defining variables at the top keeps the configuration DRY (Don't Repeat Yourself) and easy to tweak.
+#+begin_src sway
+# Home row direction keys, like vim
+set $left h
+set $down j
+set $up k
+set $right l
+
+# Your preferred web browser (forced into Wayland mode)
+set $browser MOZ_ENABLE_WAYLAND=1 firefox
+
+# Your preferred terminal emulator
+set $term kitty
+
+# Your preferred application launcher
+set $menu fuzzel
+
+# i3status-rs config path 
+set $i3statusrs_config ~/.config/i3status-rs/config.toml
+
+# Second language ISO name. Set to 'ir' for Persian.
+set $second_lang ir
+#+end_src
+Forcing ~MOZ_ENABLE_WAYLAND=1~ ensures Firefox runs natively on Wayland, providing smoother scrolling and better fractional scaling support.
+
+** Output & Display Configuration
+Instead of hardcoding a wallpaper in Sway, I delegate this to [[https://github.com/nwg-piotr/azote][Azote]], a lightweight wallpaper manager for Wayland.
+#+begin_src sway
+exec ~/.azotebg
+font pango:JetBrainsMono Nerd Font 9
+#+end_src
+Using a Nerd Font ensures that any custom icons in ~i3status-rs~ or terminal prompts render correctly without appearing as blank squares.
+
+** Idle & Lockscreen Configuration
+While ~swayidle~ can be configured for automatic power saving, this setup currently relies on a manual, instant lockscreen binding for security.
+#+begin_src sway
+### Lockscreen 
+bindsym Mod4+Shift+p exec swaylock 
+#+end_src
+Pressing ~Mod4+Shift+p~ immediately engages ~swaylock~. If automatic idle locking is desired, the standard ~swayidle~ execution block can be uncommented and adjusted in the config.
+
+** Input & Keyboard Configuration
+This section is crucial for a seamless bilingual workflow.
+#+begin_src sway
+input * {
+    # Set keyboard layout to US English and Persian
+    xkb_layout us,$second_lang
+    
+    # Keyboard options: switch group, use scroll lock LED as indicator, capslock toggles language
+    xkb_options "grp:switch,grp_led:scroll,grp:caps_toggle"
+    xkb_model "pc105"
+    
+    # Delay & rate tuned for snappy key holding
+    repeat_delay 300
+    repeat_rate 50
+}
+
+# Initially enable NumLock
+input type:keyboard xkb_numlock enabled
+#+end_src
+The magic here is ~grp:caps_toggle~. Instead of relying on Alt+Shift, tapping CapsLock switches between English and Persian. The ~grp_led:scroll~ option illuminates the Scroll Lock LED when the second language is active, providing a subtle hardware indicator.
+
+** Key Bindings: The Core Workflow
+*** Basics
+#+begin_src sway
+bindsym Mod4+Return exec $term
+bindsym Mod4+Shift+c kill
+bindsym Mod4+d exec $menu
+bindsym Mod4+q exec $browser
+floating_modifier Mod4 normal
+bindsym Mod4+shift+r reload
+bindsym Mod4+Shift+e exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
+#+end_src
+
+*** Moving Around & Workspaces
+Navigation supports both Vim-style (~h,j,k,l~) and Arrow keys for ergonomic flexibility.
+#+begin_src sway
+# Focus
+bindsym Mod4+$left focus left
+bindsym Mod4+$down focus down
+bindsym Mod4+$up focus up
+bindsym Mod4+$right focus right
+bindsym Mod4+Left focus left
+bindsym Mod4+Down focus down
+bindsym Mod4+Up focus up
+bindsym Mod4+Right focus right
+
+# Move windows
+bindsym Mod4+Shift+$left move left
+bindsym Mod4+Shift+$down move down
+bindsym Mod4+Shift+$up move up
+bindsym Mod4+Shift+$right move right
+
+# Workspaces 1-10
+bindsym Mod4+1 workspace number 1
+bindsym Mod4+2 workspace number 2
+# ... (continues to 10)
+bindsym Mod4+Shift+1 move container to workspace number 1
+bindsym Mod4+Shift+2 move container to workspace number 2
+# ... (continues to 10)
+#+end_src
+
+*** Layout & Scratchpad
+#+begin_src sway
+bindsym Mod4+b splith
+bindsym Mod4+v splitv
+bindsym Mod4+s layout stacking
+bindsym Mod4+w layout tabbed
+bindsym Mod4+e layout toggle split
+bindsym Mod4+f fullscreen
+bindsym Mod4+Shift+space floating toggle
+bindsym Mod4+space focus mode_toggle
+bindsym Mod4+a focus parent
+
+# Scratchpad
+bindsym Mod4+n move scratchpad
+bindsym Mod4+Shift+n scratchpad show
+#+end_src
+The scratchpad (~Mod4+n~) is invaluable for temporary windows, like a music player or quick reference note, that you want to hide without closing.
+
+*** Resizing Mode
+Pressing ~Mod4+r~ enters a dedicated resize mode, making fine-tuning window sizes intuitive.
+#+begin_src sway
+mode "resize" {
+    bindsym $left resize shrink width 10px
+    bindsym $down resize grow height 10px
+    bindsym $up resize shrink height 10px
+    bindsym $right resize grow width 10px
+    bindsym Left resize shrink width 10px
+    bindsym Down resize grow height 10px
+    bindsym Up resize shrink height 10px
+    bindsym Right resize grow width 10px
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+}
+bindsym Mod4+r mode "resize"
+#+end_src
+
+*** Swaynag Keyboard Control
+A custom mode to manage ~swaynag~ prompts entirely from the keyboard, improving accessibility and workflow speed.
+#+begin_src sway
+set $nag exec swaynagmode
+mode "nag" {
+  bindsym {
+    Ctrl+d    mode "default"
+    Ctrl+c    $nag --exit
+    q         $nag --exit
+    Escape    $nag --exit
+    Return    $nag --confirm
+    Tab       $nag --select next
+    Shift+Tab $nag --select prev
+    Left      $nag --select prev
+    Right     $nag --select next
+    Up        $nag --select next
+    Down      $nag --select prev
+  }
+}
+#+end_src
+
+** Media & Hardware Controls
+Standard multimedia keys are mapped to ~pactl~ for volume and ~playerctl~ for media playback.
+#+begin_src sway
+bindsym XF86AudioRaiseVolume exec pactl set-sink-volume @DEFAULT_SINK@ +5%
+bindsym XF86AudioLowerVolume exec pactl set-sink-volume @DEFAULT_SINK@ -5%
+bindsym XF86AudioMute exec pactl set-sink-mute @DEFAULT_SINK@ toggle
+bindsym XF86AudioMicMute exec pactl set-source-mute @DEFAULT_SOURCE@ toggle
+bindsym XF86AudioPlay exec playerctl play-pause
+bindsym XF86AudioNext exec playerctl next
+bindsym XF86AudioPrev exec playerctl previous
+
+# WIP: Monitor brightness control via ddcutil
+# bindsym Mod1+Up exec "ddcutil setvcp 10 +10 && sleep 0.2"
+# bindsym Mod1+Down exec "ddcutil setvcp 10 -10 && sleep 0.2"
+#+end_src
+
+** Clipboard Management
+A modern Wayland clipboard manager using ~cliphist~ and ~wofi~.
+#+begin_src sway
+exec wl-paste --watch cliphist store
+bindsym Mod4+Shift+v exec cliphist list | wofi -S dmenu | cliphist decode | wl-copy
+#+end_src
+This runs a background watcher to save clipboard history. Pressing ~Mod4+Shift+v~ pops up a Wofi menu. Selecting an item decodes it and copies it back to your active clipboard.
+
+** Screenshots
+Using ~grim~ and ~slurp~ for flexible, on-demand screenshotting.
+#+begin_src sway
+# Copy selected region to clipboard
+bindsym Print exec grim -g "$(slurp)" - | wl-copy --type image/png
+# Copy entire screen to clipboard
+bindsym Mod1+Print exec grim | wl-copy
+# Save entire screen to file with timestamp
+bindsym Mod4+Print exec grim ~/Pictures/Screenshots/$(date +'%F%R_grim.png')
+#+end_src
+
+** Window Rules
+Automatically handling specific window behaviors reduces daily friction. (Note: redundant directives from the default config have been consolidated here for clarity).
+#+begin_src sway
+# Make dialogs and pop-ups float automatically
+for_window [window_role = "pop-up"] floating enable
+for_window [window_role = "bubble"] floating enable
+for_window [window_role = "dialog"] floating enable
+for_window [window_type = "dialog"] floating enable
+for_window [window_role = "task_dialog"] floating enable
+for_window [window_type = "menu"] floating enable
+for_window [app_id = "floating"] floating enable
+for_window [app_id = "floating_update"] floating enable, resize set width 1000px height 600px
+for_window [class = "(?i)pinentry"] floating enable
+for_window [title = "Administrator privileges required"] floating enable
+
+# Kill the annoying Firefox screen-sharing indicator window
+for_window [title = "Firefox - Sharing Indicator"] kill
+for_window [title = "Firefox — Sharing Indicator"] kill
+
+# Auto-focus urgent windows
+for_window [urgent=latest] focus
+
+# Make dunst notifications slightly transparent
+for_window [app_id="dunst"] opacity 0.9
+#+end_src
+
+** Theming: Goy Dark Palette
+A carefully curated color scheme designed to be easy on the eyes during long coding sessions.
+#+begin_src sway
+  # goy-dark: https://github.com/mmdbalkhi/persian-landscapes
+  set $bg-main    "#263335"
+  set $bg-dim     "#202C2E"
+  set $bg-alt     "#2E3D3E"
+  set $bg-hl-line "#344647"
+  set $bg-region  "#46605F"
+  set $fg-main    "#E0E8E4"
+  set $fg-dim     "#91A9A0"
+  set $border     "#405958"
+  set $cursor     "#70AAA7"
+  set $red        "#D2837C"
+  set $green      "#91B18C"
+  set $yellow     "#C5A96F"
+  set $blue       "#91AFCB"
+  set $magenta    "#B8A0B6"
+  set $cyan       "#75B7B0"
+
+  client.focused          $bg-alt      $bg-main   $fg-main   $cursor    $cursor
+  client.focused_inactive $bg-dim      $bg-dim    $fg-dim    $border    $border
+  client.unfocused        $bg-dim      $bg-dim    $fg-dim    $bg-dim    $bg-dim
+  client.urgent           $bg-main     $red       $fg-main   $red       $red
+  client.background       $bg-main
+#+end_src
+
+** Bar Configuration
+Integrates with ~i3status-rs~ for a rich, customizable status bar.
+#+begin_src sway
+bar {
+  colors {
+    background         $bg-dim
+    statusline         $fg-main
+    focused_statusline $fg-main
+    focused_separator  $bg-main
+    focused_workspace  $cursor      $bg-alt      $fg-main
+    active_workspace   $border      $bg-hl-line  $fg-main
+    inactive_workspace $bg-dim      $bg-dim      $fg-dim
+    urgent_workspace   $red         $red         $fg-main
+  }
+  position top
+  status_command i3status-rs $i3statusrs_config 
+}
+#+end_src
+
+** Borders & Gaps
+#+begin_src sway
+default_border pixel
+default_floating_border pixel
+smart_borders on
+#+end_src
+~pixel~ borders provide a clean, title-bar-less look. ~smart_borders on~ ensures that if a workspace only has one window, the border is hidden, maximizing screen real estate. (Gap configurations are available but currently commented out in favor of a flush layout).
+
+** Background Services & Daemons
+These are launched automatically when Sway starts. Audio services are intentionally commented out here, as they are managed more reliably via systemd user services in this setup.
+#+begin_src sway
+# Notifications
+exec dunst
+
+# Prevent sleep while audio is playing
+exec sway-audio-idle-inhibit
+
+# Day/night gamma adjustments (Coordinates set for Iran region)
+exec wlsunset -l 38.0792 -L 46.2887 -t 6000
+
+# Systemd environment import and polkit agent
+exec_always "systemctl --user import-environment; systemctl --user start sway-session.target"
+exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+
+include /etc/sway/config.d/*
+#+end_src
+
+* Running Sway
+
+** Option 1: Via Display Manager (Recommended)
+If you use a display manager like ~sddm~ or ~greetd~, Sway should already appear as a session option. Simply select "Sway" and log in.
+
+** Option 2: Via TTY (The Arch Way)
+If you prefer logging into a raw TTY and starting Sway manually, add this to your ~~/.bashrc~ or ~~/.zshrc~:
+#+begin_src bash
+if [ -z "$DISPLAY" ] && [ "$XDG_VTNR" -eq 1 ]; then
+    exec XDG_SESSION_TYPE=wayland dbus-run-session sway
+fi
+#+end_src
+Then, log in on TTY1, and Sway will launch automatically.
+
+* Tips & Troubleshooting
+
+1. **XWayland Fallback**: Some older apps still require X11. XWayland is enabled by default. If an app looks blurry, check if it has a native Wayland mode (e.g., setting environment variables like ~MOZ_ENABLE_WAYLAND=1~ or ~QT_QPA_PLATFORM=wayland~).
+2. **Nvidia Users**: If you are using proprietary Nvidia drivers, ensure you are on version 470 or newer (preferably the latest 5xx series) and have added ~nvidia-drm.modeset=1~ to your kernel parameters for a tear-free experience.
+3. **Checking Inputs/Outputs**: If a keybinding or monitor setup isn't working, query Sway directly from the terminal:
+   - ~swaymsg -t get_inputs~
+   - ~swaymsg -t get_outputs~
+
+* Conclusion
+
+This configuration represents a balanced, highly productive, and aesthetically pleasing Wayland environment. It respects keyboard-centric workflows, provides seamless bilingual support, and maintains a clean visual profile. 
+
+Feel free to tweak the ~i3status-rs~ configuration or the Goy Dark Palette hex codes to make it truly yours. Happy tiling!
+
+* org things
+#+BEGIN_SRC emacs-lisp :exports none
+  ;; Tell Org mode that 'sway' uses '#' for comments (via conf-mode)
+  (add-to-list 'org-src-lang-modes '("sway" . conf))
+#+END_SRC
+
+#+RESULTS:
+: ((sway . conf) (beamer . LaTeX) (latex . LaTeX) (C . c) (C++ . c++) (asymptote . asy) (beamer . latex) (calc . fundamental) (cpp . c++) (ditaa . artist) (desktop . conf-desktop) (dot . graphviz-dot) (elisp . emacs-lisp) (ocaml . tuareg) (screen . shell-script) (sqlite . sql) (toml . conf-toml) (shell . sh) (ash . sh) (sh . sh) (bash . sh) (jsh . sh) (bash2 . sh) (dash . sh) (dtksh . sh) (ksh . sh) (es . sh) (rc . sh) (itcsh . sh) (tcsh . sh) (jcsh . sh) (csh . sh) (ksh88 . sh) (oash . sh) (pdksh . sh) (mksh . sh) (posix . sh) (wksh . sh) (wsh . sh) (zsh . sh) (rpm . sh))
