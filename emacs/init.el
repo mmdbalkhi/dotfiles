@@ -2038,6 +2038,21 @@ The result MUST end in a slash; returning a bare path is what caused
     :commands (langtool-check langtool-check-buffer)
     :custom (langtool-default-language "en-GB"))
 
+;; Semantic arrows
+;; :PROPERTIES:
+;; :CUSTOM_ID: h-8b58ca70
+;; :END:
+
+(use-package quiver
+  :straight (:host github :repo "vidjuheffex/quiver")
+  :hook ('eglot-managed-mode-hook #'quiver-eglot-setup
+         'emacs-lisp-mode-hook #'quiver-elisp-setup)
+  :config (setq quiver-activation 'both
+    quiver-frame-scope 'visible
+    quiver-window-scope 'visible
+    quiver-connection-scope 'frame
+    quiver-routing 'obstacle-aware))
+
 ;; Python
 ;; :PROPERTIES:
 ;; :CUSTOM_ID: h-72850ea5
