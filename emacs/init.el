@@ -1080,7 +1080,7 @@ LSP.  Previously this shut Eglot down for symlinks too, which is why
   ;; so that they win over evil-collection's defaults.
   (evil-collection-init '(dired ibuffer info help helpful magit
                           compile grep xref calendar ediff
-                          eshell shell term vterm
+                          eshell term vterm
                           minibuffer which-key vertico corfu
                           flycheck flymake outline imenu-list
                           doc-view image eldoc)))
